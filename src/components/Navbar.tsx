@@ -1,25 +1,26 @@
-import React, { useRef } from "react";
+import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../config/firebase/firebaseconfig";
 import { ConfirmModal } from "./ReusableBlogParts";
 import useBlogStore from "../store/useBlogStore";
 import { useAuth } from "../hooks/useAuth";
+import { useModal } from "../hooks/useModal";
 import { MESSAGES, ROUTES } from "../constants/appConstants";
 import { notify } from "../utils/helpers";
 
 const Navbar: React.FC = () => {
   const { clearStore } = useBlogStore();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const logoutModalRef = useRef<HTMLDialogElement>(null);
+  const logoutModal = useModal();
 
   const handleLogout = async (): Promise<void> => {
     try {
       await signOut(auth);
       clearStore();
       navigate(ROUTES.HOME);
-      logoutModalRef.current?.close();
+      logoutModal.close();
       notify(MESSAGES.AUTH.LOGOUT_SUCCESS, "success");
     } catch (error) {
       console.error("Sign-out error:", error);
@@ -61,7 +62,7 @@ const Navbar: React.FC = () => {
                 </li>
                 <li>
                   <button
-                    onClick={() => logoutModalRef.current?.showModal()}
+                    onClick={() => logoutModal.open()}
                     className="text-red-500 hover:bg-red-50"
                   >
                     Log Out
@@ -83,7 +84,8 @@ const Navbar: React.FC = () => {
       </div>
 
       <ConfirmModal
-        ref={logoutModalRef}
+        isOpen={logoutModal.isOpen}
+        onClose={logoutModal.close}
         title={MESSAGES.AUTH.LOGOUT_CONFIRM_TITLE}
         message={MESSAGES.AUTH.LOGOUT_CONFIRM_MESSAGE}
         onConfirm={handleLogout}

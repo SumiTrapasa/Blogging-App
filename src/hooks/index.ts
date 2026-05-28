@@ -5,3 +5,4 @@
 
 export { useAuth } from "./useAuth";
 export { useBlogOperations } from "./useBlogOperations";
+export { useModal } from "./useModal";

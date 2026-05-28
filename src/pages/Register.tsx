@@ -3,9 +3,16 @@ import { useForm } from "react-hook-form";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, db } from "../config/firebase/firebaseconfig";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { useNavigate } from "react-router-dom";
-import { handleFirebaseActionError } from "../utils/helpers";
+import { useNavigate, Link } from "react-router-dom";
+import { handleFirebaseActionError, notify } from "../utils/helpers";
 import { RegisterFormInputs } from "../types";
+import { VALIDATION_RULES } from "../utils/validation";
+import {
+  COLLECTIONS,
+  ROUTES,
+  MESSAGES,
+  LOADING_LABELS,
+} from "../constants/appConstants";
 
 const Register: React.FC = () => {
   const {
@@ -26,14 +33,15 @@ const Register: React.FC = () => {
       );
       const user = userCredential.user;
 
-      await setDoc(doc(db, "User", user.uid), {
+      await setDoc(doc(db, COLLECTIONS.USERS, user.uid), {
         FirstName: data.FirstName,
         LastName: data.LastName,
         Email: data.email,
         CreatedAt: serverTimestamp(),
       });
 
-      navigate("/");
+      notify(MESSAGES.AUTH.REGISTER_SUCCESS, "success");
+      navigate(ROUTES.HOME);
     } catch (error) {
       handleFirebaseActionError(error, "Registration");
     } finally {
@@ -42,58 +50,83 @@ const Register: React.FC = () => {
   };
 
   return (
-    <div className="bg-white min-h-screen flex items-center justify-center">
+    <div className="bg-white min-h-screen flex items-center justify-center px-4">
       <div className="bg-white shadow-2xl rounded-lg p-8 w-full max-w-xs">
-        <h1 className="text-center text-2xl font-bold mb-6">Register</h1>
+        <h1 className="text-center text-2xl font-bold mb-6 text-gray-800">
+          Register
+        </h1>
         <form onSubmit={handleSubmit(registerUser)} className="space-y-4">
-          <input
-            type="text"
-            placeholder="First Name"
-            className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600"
-            {...register("FirstName", { required: true })}
-          />
-          {errors.FirstName && (
-            <span className="text-error text-sm">This field is required</span>
-          )}
+          <div>
+            <input
+              type="text"
+              placeholder="First Name"
+              className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600 focus:border-indigo-600"
+              {...register("FirstName", VALIDATION_RULES.firstName)}
+            />
+            {errors.FirstName && (
+              <span className="text-error text-sm block mt-1">
+                {errors.FirstName.message || MESSAGES.FORMS.FIELD_REQUIRED}
+              </span>
+            )}
+          </div>
 
-          <input
-            type="text"
-            placeholder="Last Name"
-            className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600"
-            {...register("LastName", { required: true })}
-          />
-          {errors.LastName && (
-            <span className="text-error text-sm">This field is required</span>
-          )}
+          <div>
+            <input
+              type="text"
+              placeholder="Last Name"
+              className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600 focus:border-indigo-600"
+              {...register("LastName", VALIDATION_RULES.lastName)}
+            />
+            {errors.LastName && (
+              <span className="text-error text-sm block mt-1">
+                {errors.LastName.message || MESSAGES.FORMS.FIELD_REQUIRED}
+              </span>
+            )}
+          </div>
 
-          <input
-            type="email"
-            placeholder="Email"
-            className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600"
-            {...register("email", { required: true })}
-          />
-          {errors.email && (
-            <span className="text-error text-sm">This field is required</span>
-          )}
+          <div>
+            <input
+              type="email"
+              placeholder="Email"
+              className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600 focus:border-indigo-600"
+              {...register("email", VALIDATION_RULES.email)}
+            />
+            {errors.email && (
+              <span className="text-error text-sm block mt-1">
+                {errors.email.message || MESSAGES.FORMS.FIELD_REQUIRED}
+              </span>
+            )}
+          </div>
 
-          <input
-            type="password"
-            placeholder="Password"
-            className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600"
-            {...register("password", { required: true })}
-          />
-          {errors.password && (
-            <span className="text-error text-sm">This field is required</span>
-          )}
+          <div>
+            <input
+              type="password"
+              placeholder="Password"
+              className="input input-bordered input-neutral w-full bg-white hover:border-indigo-600 focus:border-indigo-600"
+              {...register("password", VALIDATION_RULES.password)}
+            />
+            {errors.password && (
+              <span className="text-error text-sm block mt-1">
+                {errors.password.message || MESSAGES.FORMS.FIELD_REQUIRED}
+              </span>
+            )}
+          </div>
 
           <button
             type="submit"
             disabled={loading}
             className="btn btn-primary w-full"
           >
-            {loading ? "Registering..." : "Register"}
+            {loading ? LOADING_LABELS.REGISTERING : LOADING_LABELS.REGISTER}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-gray-500">
+          Already have an account?{" "}
+          <Link to={ROUTES.LOGIN} className="link link-primary font-semibold">
+            Login
+          </Link>
+        </p>
       </div>
     </div>
   );

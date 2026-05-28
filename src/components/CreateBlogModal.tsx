@@ -1,25 +1,23 @@
-import React, { useMemo, useImperativeHandle, useRef } from "react";
+import React, { useMemo, useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
 import SimpleMdeEditor from "react-simplemde-editor";
 import { BlogFormData } from "../types";
 import { VALIDATION_RULES } from "../utils/validation";
 import { LOADING_LABELS, TAG_DEFAULTS } from "../constants/appConstants";
 
-export interface CreateBlogModalHandle {
-  showModal: () => void;
-  close: () => void;
-  resetForm: () => void;
-}
-
 interface CreateBlogModalProps {
+  isOpen: boolean;
+  onClose: () => void;
   onSubmit: (data: BlogFormData) => void | Promise<void>;
   isSubmitting: boolean;
 }
 
-const CreateBlogModal = React.forwardRef<
-  CreateBlogModalHandle,
-  CreateBlogModalProps
->(({ onSubmit, isSubmitting }, ref) => {
+const CreateBlogModal: React.FC<CreateBlogModalProps> = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting,
+}) => {
   const {
     register,
     handleSubmit,
@@ -30,13 +28,14 @@ const CreateBlogModal = React.forwardRef<
     mode: "onBlur",
   });
 
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useImperativeHandle(ref, () => ({
-    showModal: () => dialogRef.current?.showModal(),
-    close: () => dialogRef.current?.close(),
-    resetForm: () => reset(),
-  }));
+  const handleFormSubmit = useCallback(
+    async (data: BlogFormData) => {
+      await onSubmit(data);
+      reset();
+      onClose();
+    },
+    [onSubmit, reset, onClose],
+  );
 
   const mdeOptions = useMemo(
     () => ({
@@ -49,20 +48,23 @@ const CreateBlogModal = React.forwardRef<
     [],
   );
 
+  if (!isOpen) return null;
+
   return (
-    <dialog ref={dialogRef} className="modal modal-bottom sm:modal-middle">
+    <dialog className="modal modal-bottom sm:modal-middle" open>
       <div className="modal-box bg-white max-w-screen-xl w-11/12">
-        <form method="dialog">
-          <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
-            ✕
-          </button>
-        </form>
+        <button
+          onClick={onClose}
+          className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+        >
+          ✕
+        </button>
 
         <h3 className="font-bold text-2xl mb-6 text-gray-800 border-b pb-4">
           Create New Blog
         </h3>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
           <div className="form-control">
             <label className="label">
               <span className="label-text font-semibold">Title</span>
@@ -129,7 +131,12 @@ const CreateBlogModal = React.forwardRef<
                 defaultValue=""
                 rules={VALIDATION_RULES.content}
                 render={({ field }) => (
-                  <SimpleMdeEditor {...field} options={mdeOptions} />
+                  <SimpleMdeEditor
+                    {...field}
+                    placeholder="Write your blog content here..."
+                    options={mdeOptions}
+                    className="mb-4"
+                  />
                 )}
               />
             </div>
@@ -141,9 +148,12 @@ const CreateBlogModal = React.forwardRef<
           </div>
 
           <div className="modal-action">
+            <button type="button" onClick={onClose} className="btn btn-ghost">
+              Cancel
+            </button>
             <button
               type="submit"
-              className="btn btn-primary w-full sm:w-auto"
+              className="btn btn-primary"
               disabled={isSubmitting}
             >
               {isSubmitting
@@ -153,10 +163,11 @@ const CreateBlogModal = React.forwardRef<
           </div>
         </form>
       </div>
+      <form method="dialog" className="modal-backdrop">
+        <button onClick={onClose}>Close</button>
+      </form>
     </dialog>
   );
-});
-
-CreateBlogModal.displayName = "CreateBlogModal";
+};
 
 export default React.memo(CreateBlogModal);

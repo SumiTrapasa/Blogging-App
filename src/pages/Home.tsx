@@ -1,20 +1,13 @@
-import React, {
-  useEffect,
-  useState,
-  useCallback,
-  useMemo,
-  useRef,
-} from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Timestamp } from "firebase/firestore";
 import { useAuth } from "../hooks/useAuth";
 import { useBlogOperations } from "../hooks/useBlogOperations";
+import { useModal } from "../hooks/useModal";
 import { ConfirmModal } from "../components/ReusableBlogParts";
 import BlogCard from "../components/BlogCard";
 import { notify } from "../utils/helpers";
-import CreateBlogModal, {
-  CreateBlogModalHandle,
-} from "../components/CreateBlogModal";
+import CreateBlogModal from "../components/CreateBlogModal";
 import { Blog, BlogFormData } from "../types";
 import useBlogStore from "../store/useBlogStore";
 import {
@@ -47,8 +40,8 @@ const Home: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [blogToDelete, setBlogToDelete] = useState<string | null>(null);
 
-  const deleteModalRef = useRef<HTMLDialogElement>(null);
-  const createModalRef = useRef<CreateBlogModalHandle>(null);
+  const deleteModal = useModal();
+  const createModal = useModal();
   const navigate = useNavigate();
 
   /**
@@ -107,11 +100,14 @@ const Home: React.FC = () => {
     loadBlogs,
   ]);
 
-  const handleDeleteRequest = useCallback((e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    setBlogToDelete(id);
-    deleteModalRef.current?.showModal();
-  }, []);
+  const handleDeleteRequest = useCallback(
+    (e: React.MouseEvent, id: string) => {
+      e.stopPropagation();
+      setBlogToDelete(id);
+      deleteModal.open();
+    },
+    [deleteModal],
+  );
 
   const confirmDelete = useCallback(async () => {
     if (!blogToDelete) return;
@@ -120,13 +116,13 @@ const Home: React.FC = () => {
       const success = await deleteBlog(blogToDelete);
       if (success) {
         removeBlog(blogToDelete);
-        deleteModalRef.current?.close();
+        deleteModal.close();
         notify(MESSAGES.BLOG.DELETED_SUCCESS, "success");
       }
     } finally {
       setIsDeleting(false);
     }
-  }, [blogToDelete, deleteBlog, removeBlog]);
+  }, [blogToDelete, deleteBlog, removeBlog, deleteModal]);
 
   const onSubmit = useCallback(
     async (formData: BlogFormData) => {
@@ -153,8 +149,6 @@ const Home: React.FC = () => {
           } as Blog);
 
           notify(MESSAGES.BLOG.PUBLISHED_SUCCESS, "success");
-          createModalRef.current?.resetForm();
-          createModalRef.current?.close();
         }
       } finally {
         setIsSubmitting(false);
@@ -200,7 +194,7 @@ const Home: React.FC = () => {
                 </div>
                 <button
                   className="btn btn-primary btn-sm gap-2"
-                  onClick={() => createModalRef.current?.showModal()}
+                  onClick={() => createModal.open()}
                 >
                   + Create Blog
                 </button>
@@ -235,7 +229,8 @@ const Home: React.FC = () => {
       </div>
 
       <ConfirmModal
-        ref={deleteModalRef}
+        isOpen={deleteModal.isOpen}
+        onClose={deleteModal.close}
         title={MESSAGES.BLOG.DELETE_CONFIRM_TITLE}
         message={MESSAGES.BLOG.DELETE_CONFIRM_MESSAGE}
         onConfirm={confirmDelete}
@@ -245,7 +240,8 @@ const Home: React.FC = () => {
       />
 
       <CreateBlogModal
-        ref={createModalRef}
+        isOpen={createModal.isOpen}
+        onClose={createModal.close}
         onSubmit={onSubmit}
         isSubmitting={isSubmitting}
       />

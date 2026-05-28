@@ -25,7 +25,6 @@ const BlogCard: React.FC<BlogCardProps> = ({
       className="card bg-white rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer border border-transparent hover:border-indigo-200 group"
       onClick={() => onNavigate(item.id)}
     >
-      {/* Cover Image or Placeholder */}
       {item.imageUrl ? (
         <figure className="h-48 overflow-hidden">
           <img
@@ -40,7 +39,6 @@ const BlogCard: React.FC<BlogCardProps> = ({
         </div>
       )}
 
-      {/* Card Content */}
       <div className="card-body p-5">
         <TagList tags={item.tags} className="mb-2" />
 
