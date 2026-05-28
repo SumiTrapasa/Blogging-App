@@ -59,6 +59,8 @@ export const LOADING_LABELS = {
   DELETE: "Delete",
   LOGGING_IN: "Logging in...",
   LOGIN: "Login",
+  REGISTERING: "Registering...",
+  REGISTER: "Register",
   SAVING: "Saving...",
 } as const;
 
